@@ -2,8 +2,6 @@
 
 A split-second, privacy-focused QR code generator that runs entirely in your browser. No backend, no tracking, just pure utility.
 
-![Demo Screenshot](https://via.placeholder.com/800x400?text=QR+Code+Generator+Demo)
-
 ## Features
 
 - ⚡ **Instant Generation**: Generates QR codes in real-time as you type or click.
