@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QR Code Generator</title>
+    <style>
+        /* Reset and Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #1f2937;
+            padding: 20px;
+        }
+
+        /* Card Component */
+        .card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: #111827;
+        }
+
+        /* Input Group */
+        .input-group {
+            position: relative;
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            /* Prevents auto-zoom on iOS */
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #3b82f6;
+        }
+
+        input[type="text"].invalid {
+            border-color: #ef4444;
+        }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 0.875rem;
+            height: 1.25rem;
+            margin-top: 0.25rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .error-msg.visible {
+            opacity: 1;
+        }
+
+        /* Generate Button */
+        button#btn-generate {
+            width: 100%;
+            padding: 14px;
+            /* Slightly larger touch target */
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            /* Better mobile tap highlight */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button#btn-generate:hover {
+            background-color: #2563eb;
+        }
+
+        button#btn-generate:active {
+            transform: translateY(1px);
+        }
+
+        /* QR Code Area */
+        #qrcode-container {
+            margin-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease-in-out, visibility 0.4s;
+        }
+
+        #qrcode-container.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #qrcode {
+            padding: 10px;
+            background: white;
+            margin-bottom: 1.5rem;
+        }
+
+        #qrcode img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Action Buttons Container */
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        /* General Button Style for actions */
+        .btn-action {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: background-color 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            min-width: 120px;
+            cursor: pointer;
+            border: none;
+            /* Better mobile tap highlight */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Download Button */
+        #btn-download {
+            background-color: #10b981;
+            color: white;
+        }
+
+        #btn-download:hover {
+            background-color: #059669;
+        }
+
+        /* Share Button */
+        #btn-share {
+            background-color: #f3f4f6;
+            color: #374151;
+            border: 1px solid #d1d5db;
+            display: none;
+            /* Hidden by default */
+        }
+
+        #btn-share:hover {
+            background-color: #e5e7eb;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 480px) {
+            .card {
+                padding: 2rem 1.5rem;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            .btn-action {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h1>QR Code Generator</h1>
+
+        <div class="input-group">
+            <!-- inputmode="url" shows URL keyboard on mobile -->
+            <input type="text" id="url-input" placeholder="Enter a valid URL" autocomplete="off" inputmode="url">
+            <div id="error-msg" class="error-msg">Please enter a valid URL</div>
+        </div>
+
+        <button id="btn-generate">Generate</button>
+
+        <div id="qrcode-container">
+            <div id="qrcode"></div>
+
+            <div class="actions">
+                <a href="#" id="btn-download" class="btn-action" download="qrcode.png">Download</a>
+                <button id="btn-share" class="btn-action">Share</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QRCode.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        const input = document.getElementById('url-input');
+        const generateBtn = document.getElementById('btn-generate');
+        const qrcodeContainer = document.getElementById('qrcode-container');
+        const qrcodeElement = document.getElementById('qrcode');
+        const downloadBtn = document.getElementById('btn-download');
+        const shareBtn = document.getElementById('btn-share');
+        const errorMsg = document.getElementById('error-msg');
+
+        // Initialize QRCode instance
+        let qrcode = new QRCode(qrcodeElement, {
+            width: 256, // Increased slightly for better quality
+            height: 256,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+        qrcode.clear();
+
+        // Check for Web Share API support
+        if (navigator.share) {
+            shareBtn.style.display = 'inline-flex';
+        }
+
+        function isValidUrl(string) {
+            try {
+                const url = new URL(string);
+                return ['http:', 'https:'].includes(url.protocol);
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function generate() {
+            const url = input.value.trim();
+
+            if (!url) {
+                showError("Please enter a URL");
+                return;
+            }
+            if (!isValidUrl(url)) {
+                showError("Invalid URL (must start with http:// or https://)");
+                return;
+            }
+
+            hideError();
+
+            // Generate QR Code
+            qrcode.makeCode(url);
+
+            // Handle UI updates
+            qrcodeContainer.classList.add('show');
+
+            // Update Download Link & prepare for sharing
+            // Waiting for canvas to render
+            setTimeout(() => {
+                const canvas = qrcodeElement.querySelector('canvas');
+                if (canvas) {
+                    const dataUrl = canvas.toDataURL("image/png");
+                    downloadBtn.href = dataUrl;
+                } else {
+                    // Fallback for img tag
+                    const img = qrcodeElement.querySelector('img');
+                    if (img) {
+                        downloadBtn.href = img.src;
+                        // If only img is available (no canvas), sharing might be harder without fetching the blob, 
+                        // but qrcode.js usually renders canvas first then replaces with img or keeps canvas depending on browser.
+                        // Modern browsers support canvas.
+                    }
+                }
+            }, 50);
+        }
+
+        function showError(message) {
+            input.classList.add('invalid');
+            errorMsg.textContent = message;
+            errorMsg.classList.add('visible');
+            qrcodeContainer.classList.remove('show');
+        }
+
+        function hideError() {
+            input.classList.remove('invalid');
+            errorMsg.classList.remove('visible');
+        }
+
+        async function shareQRCode() {
+            const canvas = qrcodeElement.querySelector('canvas');
+            if (!canvas) return;
+
+            try {
+                canvas.toBlob(async (blob) => {
+                    const file = new File([blob], "qrcode.png", { type: "image/png" });
+
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            title: 'QR Code',
+                            text: 'Here is a QR Code for ' + input.value,
+                            files: [file]
+                        });
+                    } else {
+                        // Fallback simple share if file sharing not supported but text sharing is
+                        await navigator.share({
+                            title: 'QR Code Link',
+                            text: 'Check out this link: ' + input.value,
+                            url: input.value
+                        });
+                    }
+                }, 'image/png');
+            } catch (err) {
+                console.error('Error sharing:', err);
+            }
+        }
+
+        // Event Listeners
+        generateBtn.addEventListener('click', generate);
+
+        shareBtn.addEventListener('click', shareQRCode);
+
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                generate();
+            }
+        });
+
+        input.addEventListener('input', () => {
+            if (input.classList.contains('invalid')) {
+                hideError();
+            }
+        });
+
+    </script>
+</body>
+
+</html>
